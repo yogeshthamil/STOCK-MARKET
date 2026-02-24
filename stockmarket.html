@@ -1,0 +1,1564 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── MOCK MONGODB DATA (simulates Mongoose models) ────────────────────────────
+const MONGO_DB = {
+  plasmids: [
+    {
+      _id: "6a1f2b3c4d5e6f7890ab1234",
+      name: "Electro Bolt",
+      type: "Plasmid",
+      element: "Lightning",
+      rarity: "Common",
+      adam_cost: 150,
+      damage: 85,
+      description: "Channel the fury of the storm through your fingertips. Stun enemies and activate dormant machinery scattered across Rapture's flooded corridors.",
+      effects: ["Stun (2.5s)", "Chain Lightning", "Machine Activation"],
+      upgrades: ["Electro Bolt 2 — 250 ADAM", "Electro Bolt 3 — 450 ADAM"],
+      found_in: "Medical Pavilion",
+      lore: "Dr. Yi Suchong's notes suggest early trials caused the subject's heart to stop. Several interns were lost before the dosage was corrected.",
+      icon: "⚡",
+      color: "#4fc3f7",
+      glow: "rgba(79,195,247,0.5)",
+      stats: { power: 75, speed: 90, range: 65, control: 80 }
+    },
+    {
+      _id: "6a1f2b3c4d5e6f7890ab1235",
+      name: "Incinerate!",
+      type: "Plasmid",
+      element: "Fire",
+      rarity: "Uncommon",
+      adam_cost: 250,
+      damage: 120,
+      description: "Set the seas of Rapture ablaze. Melt frozen pipes, ignite oil slicks, and watch Splicers burn in the glow of Columbia's fallen dream.",
+      effects: ["Burn DoT", "Oil Ignition", "Ice Melt"],
+      upgrades: ["Incinerate 2 — 350 ADAM", "Incinerate 3 — 600 ADAM"],
+      found_in: "Arcadia",
+      lore: "Fontaine Futuristics marketed this as a 'domestic aide' — lighting cigarettes and fireplaces. The combat applications were an afterthought.",
+      icon: "🔥",
+      color: "#ff7043",
+      glow: "rgba(255,112,67,0.5)",
+      stats: { power: 90, speed: 70, range: 80, control: 55 }
+    },
+    {
+      _id: "6a1f2b3c4d5e6f7890ab1236",
+      name: "Telekinesis",
+      type: "Plasmid",
+      element: "Psychic",
+      rarity: "Rare",
+      adam_cost: 400,
+      damage: 60,
+      description: "The mind is the ultimate weapon. Hurl objects across rooms, redirect enemy projectiles, and retrieve items too dangerous to approach.",
+      effects: ["Object Throw", "Projectile Catch", "Force Push"],
+      upgrades: ["Telekinesis 2 — 500 ADAM"],
+      found_in: "Olympus Heights",
+      lore: "Ryan initially banned this plasmid, fearing organized labor could weaponize it en masse. Fontaine distributed it anyway through black market channels.",
+      icon: "🌀",
+      color: "#ce93d8",
+      glow: "rgba(206,147,216,0.5)",
+      stats: { power: 60, speed: 85, range: 95, control: 90 }
+    },
+    {
+      _id: "6a1f2b3c4d5e6f7890ab1237",
+      name: "Winter Blast",
+      type: "Plasmid",
+      element: "Ice",
+      rarity: "Uncommon",
+      adam_cost: 300,
+      damage: 95,
+      description: "Freeze enemies solid or create frozen platforms over Rapture's flooded passages. Shatter frozen foes with a well-placed wrench blow.",
+      effects: ["Freeze (3s)", "Platform Creation", "Shatter Bonus"],
+      upgrades: ["Winter Blast 2 — 400 ADAM", "Winter Blast 3 — 650 ADAM"],
+      found_in: "Fort Frolic",
+      lore: "Sander Cohen commissioned a custom variant, Winter's Muse, which froze subjects in artistic poses for his famous tableau vivant installations.",
+      icon: "❄️",
+      color: "#80deea",
+      glow: "rgba(128,222,234,0.5)",
+      stats: { power: 80, speed: 65, range: 85, control: 75 }
+    },
+    {
+      _id: "6a1f2b3c4d5e6f7890ab1238",
+      name: "Security Bullseye",
+      type: "Plasmid",
+      element: "Tactical",
+      rarity: "Rare",
+      adam_cost: 500,
+      damage: 0,
+      description: "Paint a target with psychic pheromones, redirecting Rapture's security systems to attack your chosen enemy. Turn Fontaine's own defenses against him.",
+      effects: ["Security Aggro", "Alarm Redirect", "Bot Override"],
+      upgrades: ["Security Bullseye 2 — 700 ADAM"],
+      found_in: "Point Prometheus",
+      lore: "A leaked Ryan Industries memo reveals they considered this 'the most strategically dangerous plasmid ever synthesized.' They were not wrong.",
+      icon: "🎯",
+      color: "#a5d6a7",
+      glow: "rgba(165,214,167,0.5)",
+      stats: { power: 40, speed: 100, range: 100, control: 95 }
+    },
+    {
+      _id: "6a1f2b3c4d5e6f7890ab1239",
+      name: "Hypnotize",
+      type: "Plasmid",
+      element: "Mind",
+      rarity: "Legendary",
+      adam_cost: 750,
+      damage: 0,
+      description: "Bend the will of even the mightiest Big Daddy to your cause. For a time, the ocean's most feared guardian becomes your most loyal protector.",
+      effects: ["Big Daddy Ally", "Splicer Charm", "Duration 45s"],
+      upgrades: ["Hypnotize 2 — 950 ADAM"],
+      found_in: "Ryan Amusements",
+      lore: "The Little Sisters called this 'the dream voice.' Jack Ryan's unique genetic makeup makes him uniquely susceptible — and uniquely capable of wielding it.",
+      icon: "👁️",
+      color: "#ffcc02",
+      glow: "rgba(255,204,2,0.6)",
+      stats: { power: 100, speed: 50, range: 70, control: 100 }
+    },
+  ],
+  locations: [
+    {
+      _id: "loc001",
+      name: "Welcome Center",
+      district: "Entry",
+      status: "Destroyed",
+      population: 0,
+      description: "Where every visitor to Rapture first arrived. The lighthouse above, the bathysphere below. Now a graveyard of first impressions.",
+      notable_npcs: ["Ryan's Recording", "First Splicer"],
+      collectibles: 4,
+      threat_level: "Low",
+      atmosphere: "Eerie silence. Dripping water. The faint echo of a golden age.",
+      icon: "🏛️",
+      color: "#78909c",
+      glow: "rgba(120,144,156,0.4)"
+    },
+    {
+      _id: "loc002",
+      name: "Medical Pavilion",
+      district: "Health Quarter",
+      status: "Compromised",
+      population: 12,
+      description: "Dr. Steinman's domain. Where beauty became obsession and surgery became art. The operating theaters still hum with cold fluorescent light.",
+      notable_npcs: ["Dr. Steinman", "Nurse Splicers"],
+      collectibles: 11,
+      threat_level: "Medium",
+      atmosphere: "The smell of antiseptic and copper. Scalpels glint in flickering light.",
+      icon: "🏥",
+      color: "#ef9a9a",
+      glow: "rgba(239,154,154,0.4)"
+    },
+    {
+      _id: "loc003",
+      name: "Fort Frolic",
+      district: "Entertainment",
+      status: "Sealed",
+      population: 8,
+      description: "Sander Cohen's masterpiece and prison. The most flamboyant mind in Rapture turned his artistic vision into a waking nightmare of forced performance.",
+      notable_npcs: ["Sander Cohen", "Performer Splicers"],
+      collectibles: 18,
+      threat_level: "High",
+      atmosphere: "Jazz from nowhere. Laughter that turns to screaming. Gold leaf peeling from the walls.",
+      icon: "🎭",
+      color: "#ffb74d",
+      glow: "rgba(255,183,77,0.4)"
+    },
+  ],
+  characters: [
+    {
+      _id: "char001",
+      name: "Andrew Ryan",
+      role: "Founder / Antagonist",
+      faction: "Ryan Industries",
+      status: "Deceased",
+      philosophy: "Objectivism / Radical Libertarianism",
+      quote: "Is a man not entitled to the sweat of his brow? 'No!' says the man in Washington...",
+      bio: "A man of immense vision and equal hubris. Ryan built Rapture to prove that the individual could triumph over the collective. He destroyed it for the same reason.",
+      first_appearance: "Bathysphere Introduction",
+      voiced_by: "Armin Shimerman",
+      icon: "👔",
+      color: "#b0bec5",
+      glow: "rgba(176,190,197,0.4)"
+    },
+    {
+      _id: "char002",
+      name: "Atlas / Frank Fontaine",
+      role: "Mentor / True Antagonist",
+      faction: "Fontaine Futuristics",
+      status: "Deceased",
+      philosophy: "Pragmatic Manipulation",
+      quote: "Would you kindly... pick up that shortwave radio.",
+      bio: "The greatest con artist in history. Fontaine built an empire on Rapture's black market, then wore another man's face to destroy the city he helped corrupt.",
+      first_appearance: "Crash Site",
+      voiced_by: "Greg Baldwin",
+      icon: "🎭",
+      color: "#ef9a9a",
+      glow: "rgba(239,154,154,0.4)"
+    },
+    {
+      _id: "char003",
+      name: "Elizabeth",
+      role: "Companion / Protagonist",
+      faction: "Tears / Free",
+      status: "Transcendent",
+      philosophy: "Existential Freedom",
+      quote: "I'm not afraid of you. I'm afraid of what you're going to make me become.",
+      bio: "Born in the tower, she became something the universe had never seen. Her power over Tears in reality made her the most important person across infinite worlds.",
+      first_appearance: "Monument Island",
+      voiced_by: "Courtnee Draper",
+      icon: "🗝️",
+      color: "#80cbc4",
+      glow: "rgba(128,203,196,0.4)"
+    },
+  ]
+};
+
+// ─── STYLES ───────────────────────────────────────────────────────────────────
+const styles = `
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap');
+
+  :root {
+    --bg-abyss: #030a0f;
+    --bg-deep: #060e16;
+    --bg-surface: #0a1520;
+    --bg-card: #0d1c2a;
+    --bg-card-hover: #112233;
+    --copper: #b5651d;
+    --copper-light: #cd853f;
+    --copper-glow: rgba(181,101,29,0.4);
+    --rust: #8b3a3a;
+    --teal: #1a4a4a;
+    --teal-light: #2a7070;
+    --gold: #c9a227;
+    --gold-light: #f0c040;
+    --gold-glow: rgba(201,162,39,0.4);
+    --fog: rgba(100,150,180,0.08);
+    --text-primary: #d4c5a0;
+    --text-secondary: #8a9bb0;
+    --text-muted: #4a5a6a;
+    --border: rgba(181,101,29,0.25);
+    --border-bright: rgba(201,162,39,0.5);
+    --font-display: 'Cinzel', serif;
+    --font-body: 'Crimson Text', serif;
+    --font-worn: 'Special Elite', cursive;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-abyss);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(26,74,74,0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(139,58,58,0.2) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(10,21,32,0.9) 0%, transparent 80%),
+      linear-gradient(180deg, #030a0f 0%, #060e16 40%, #040c14 100%);
+    position: relative;
+  }
+
+  /* Underwater particle effect */
+  .app::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(100,180,200,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 70%, rgba(100,180,200,0.1) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 20%, rgba(100,180,200,0.12) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+    animation: bubbleShift 20s ease-in-out infinite alternate;
+  }
+
+  @keyframes bubbleShift {
+    from { transform: translateY(0); opacity: 0.6; }
+    to { transform: translateY(-20px); opacity: 1; }
+  }
+
+  /* Art deco grid overlay */
+  .app::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(181,101,29,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(181,101,29,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 60px 24px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .header-eyebrow {
+    font-family: var(--font-worn);
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: var(--copper-light);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .header-logo {
+    font-family: var(--font-display);
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 0.9;
+    background: linear-gradient(180deg, #f0c040 0%, #c9a227 40%, #8b6914 80%, #5a4010 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 40px rgba(201,162,39,0.4));
+    position: relative;
+  }
+
+  .header-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin: 20px auto;
+    max-width: 500px;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--copper));
+  }
+
+  .divider-diamond {
+    width: 8px; height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    box-shadow: 0 0 12px var(--gold-glow);
+  }
+
+  .header-sub {
+    font-family: var(--font-body);
+    font-size: 18px;
+    font-style: italic;
+    color: var(--text-secondary);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .header-date {
+    font-family: var(--font-worn);
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+  }
+
+  /* ── NAV TABS ── */
+  .nav-tabs {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 32px 24px 0;
+    overflow-x: auto;
+  }
+
+  .nav-tab {
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .nav-tab:hover {
+    color: var(--text-primary);
+    background: rgba(181,101,29,0.08);
+    border-color: var(--copper);
+  }
+
+  .nav-tab.active {
+    color: var(--gold-light);
+    background: rgba(201,162,39,0.08);
+    border-color: var(--gold);
+    border-bottom: 1px solid var(--bg-surface);
+    margin-bottom: -1px;
+    z-index: 1;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .content {
+    position: relative;
+    z-index: 10;
+    padding: 40px 24px 80px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    color: var(--gold-light);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 0 20px var(--gold-glow));
+  }
+
+  .section-desc {
+    font-family: var(--font-body);
+    font-style: italic;
+    color: var(--text-secondary);
+    font-size: 16px;
+  }
+
+  /* ── CARD GRID ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    overflow: hidden;
+    animation: cardReveal 0.6s ease both;
+  }
+
+  @keyframes cardReveal {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Art deco corner accents */
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 20px; height: 20px;
+    border-color: var(--copper);
+    border-style: solid;
+    transition: all 0.3s ease;
+    z-index: 2;
+  }
+
+  .card::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+  .card::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: var(--border-bright);
+    box-shadow:
+      0 20px 60px rgba(0,0,0,0.6),
+      0 0 30px var(--copper-glow),
+      inset 0 0 30px rgba(181,101,29,0.05);
+  }
+
+  .card:hover::before, .card:hover::after {
+    border-color: var(--gold);
+    width: 30px; height: 30px;
+  }
+
+  .card-accent-bar {
+    height: 3px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-accent-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, white, transparent);
+    transform: translateX(-100%);
+    transition: transform 0.6s ease;
+  }
+
+  .card:hover .card-accent-bar::after {
+    transform: translateX(100%);
+  }
+
+  .card-inner {
+    padding: 28px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .card-icon-wrap {
+    width: 60px; height: 60px;
+    border: 1px solid;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+    position: relative;
+    background: rgba(0,0,0,0.3);
+  }
+
+  .card-icon-wrap::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 1px solid;
+    opacity: 0.3;
+  }
+
+  .card-title-group { flex: 1; }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+
+  .card-subtitle {
+    font-family: var(--font-worn);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .card-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-family: var(--font-worn);
+    font-size: 10px;
+    letter-spacing: 1px;
+    border: 1px solid;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .card-desc {
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .stat-chip {
+    font-family: var(--font-worn);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(181,101,29,0.2);
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .card-cta {
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--copper-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: gap 0.3s ease;
+  }
+
+  .card:hover .card-cta { gap: 14px; color: var(--gold-light); }
+
+  .cta-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--copper), transparent);
+    transition: all 0.3s ease;
+  }
+
+  .card:hover .cta-line { background: linear-gradient(90deg, var(--gold), transparent); }
+
+  /* ── STAT BARS ── */
+  .stat-bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+
+  .stat-row { display: flex; align-items: center; gap: 12px; }
+
+  .stat-label {
+    font-family: var(--font-worn);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    width: 60px;
+    flex-shrink: 0;
+  }
+
+  .stat-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-fill {
+    height: 100%;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .stat-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: -2px; bottom: -2px; width: 4px;
+    background: white;
+    opacity: 0.8;
+    border-radius: 2px;
+  }
+
+  .stat-val {
+    font-family: var(--font-worn);
+    font-size: 10px;
+    color: var(--text-secondary);
+    width: 28px;
+    text-align: right;
+  }
+
+  /* ── MODAL OVERLAY ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3,10,15,0.95);
+    backdrop-filter: blur(12px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: overlayIn 0.3s ease;
+  }
+
+  @keyframes overlayIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* Scan line effect on overlay */
+  .modal-overlay::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.05) 3px, rgba(0,0,0,0.05) 4px);
+    pointer-events: none;
+  }
+
+  /* ── MODAL ── */
+  .modal {
+    position: relative;
+    background: var(--bg-surface);
+    border: 1px solid;
+    max-width: 720px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: modalSlideIn 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+    scrollbar-width: thin;
+    scrollbar-color: var(--copper) transparent;
+  }
+
+  .modal::-webkit-scrollbar { width: 4px; }
+  .modal::-webkit-scrollbar-thumb { background: var(--copper); }
+
+  @keyframes modalSlideIn {
+    from { opacity: 0; transform: translateY(-30px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Modal corner decorations */
+  .modal::before, .modal::after {
+    content: '';
+    position: absolute;
+    width: 30px; height: 30px;
+    z-index: 2;
+  }
+
+  .modal::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; }
+  .modal::after  { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; }
+
+  .modal-accent-top {
+    height: 4px;
+    width: 100%;
+  }
+
+  .modal-content { padding: 40px; }
+
+  .modal-close-btn {
+    position: absolute;
+    top: 20px; right: 20px;
+    width: 36px; height: 36px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s ease;
+    z-index: 10;
+    font-family: var(--font-display);
+  }
+
+  .modal-close-btn:hover {
+    background: rgba(139,58,58,0.3);
+    border-color: var(--rust);
+    color: var(--text-primary);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .modal-header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--copper), transparent);
+  }
+
+  .modal-icon-large {
+    width: 80px; height: 80px;
+    border: 2px solid;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .modal-icon-large::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 1px solid;
+    opacity: 0.3;
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    line-height: 1.1;
+  }
+
+  .modal-type-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .modal-badge {
+    font-family: var(--font-worn);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border: 1px solid;
+  }
+
+  .modal-section {
+    margin-bottom: 28px;
+  }
+
+  .modal-section-title {
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--copper-light);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .modal-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--copper), transparent);
+    opacity: 0.4;
+  }
+
+  .modal-desc {
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .modal-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .modal-field {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+
+  .field-label {
+    font-family: var(--font-worn);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .field-value {
+    font-family: var(--font-body);
+    font-size: 16px;
+    color: var(--text-primary);
+  }
+
+  .effects-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .effect-tag {
+    font-family: var(--font-worn);
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(181,101,29,0.3);
+    color: var(--copper-light);
+    text-transform: uppercase;
+  }
+
+  .lore-box {
+    background: rgba(0,0,0,0.4);
+    border-left: 3px solid var(--copper);
+    padding: 20px 20px 20px 24px;
+    font-family: var(--font-body);
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    position: relative;
+  }
+
+  .lore-box::before {
+    content: '"';
+    position: absolute;
+    top: -10px; left: 16px;
+    font-size: 60px;
+    font-family: var(--font-display);
+    color: var(--copper);
+    opacity: 0.4;
+    line-height: 1;
+  }
+
+  .upgrade-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .upgrade-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,162,39,0.15);
+    font-family: var(--font-body);
+    font-size: 15px;
+    color: var(--text-secondary);
+  }
+
+  .upgrade-item::before {
+    content: '→';
+    color: var(--gold);
+    font-family: var(--font-display);
+  }
+
+  .quota-display {
+    font-family: var(--font-display);
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  /* ── RADAR CHART ── */
+  .radar-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px 0;
+  }
+
+  /* ── LOADING SHIMMER ── */
+  .shimmer {
+    background: linear-gradient(90deg, rgba(181,101,29,0.05) 25%, rgba(181,101,29,0.12) 50%, rgba(181,101,29,0.05) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+    height: 200px;
+    border: 1px solid var(--border);
+  }
+
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to   { background-position: -200% 0; }
+  }
+
+  /* ── ADAM COUNTER ── */
+  .adam-counter {
+    position: fixed;
+    top: 24px; right: 24px;
+    z-index: 100;
+    background: rgba(6,14,22,0.95);
+    border: 1px solid var(--border-bright);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-display);
+    backdrop-filter: blur(10px);
+  }
+
+  .adam-icon { font-size: 20px; }
+
+  .adam-info { display: flex; flex-direction: column; }
+
+  .adam-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .adam-val {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gold-light);
+    filter: drop-shadow(0 0 8px var(--gold-glow));
+    line-height: 1;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-text {
+    font-family: var(--font-worn);
+    font-size: 12px;
+    letter-spacing: 4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .modal-grid-2 { grid-template-columns: 1fr; }
+    .modal-header { flex-direction: column; }
+    .modal-content { padding: 24px; }
+    .adam-counter { top: 12px; right: 12px; }
+  }
+`;
+
+// ─── STAT BAR COMPONENT ──────────────────────────────────────────────────────
+function StatBar({ label, value, color }) {
+  return (
+    <div className="stat-row">
+      <span className="stat-label">{label}</span>
+      <div className="stat-track">
+        <div
+          className="stat-fill"
+          style={{ width: `${value}%`, background: `linear-gradient(90deg, ${color}88, ${color})` }}
+        />
+      </div>
+      <span className="stat-val">{value}</span>
+    </div>
+  );
+}
+
+// ─── RADAR SVG ────────────────────────────────────────────────────────────────
+function RadarChart({ stats, color }) {
+  if (!stats) return null;
+  const keys = Object.keys(stats);
+  const vals = Object.values(stats);
+  const size = 120, cx = 60, cy = 60, r = 50;
+  const angles = keys.map((_, i) => (i / keys.length) * 2 * Math.PI - Math.PI / 2);
+  const points = angles.map((a, i) => ({
+    x: cx + r * Math.cos(a) * (vals[i] / 100),
+    y: cy + r * Math.sin(a) * (vals[i] / 100),
+  }));
+  const gridPts = angles.map(a => ({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }));
+  const poly = points.map(p => `${p.x},${p.y}`).join(' ');
+  const gridPoly = gridPts.map(p => `${p.x},${p.y}`).join(' ');
+
+  return (
+    <div className="radar-wrap">
+      <svg width={size * 2} height={size * 2} viewBox={`0 0 ${size} ${size}`}>
+        <polygon points={gridPoly} fill="none" stroke={`${color}33`} strokeWidth="1" />
+        <polygon points={gridPts.map((p, i) => {
+          const mid = { x: (gridPts[i].x + cx) / 2, y: (gridPts[i].y + cy) / 2 };
+          return `${cx + (mid.x - cx) * 2},${cy + (mid.y - cy) * 2}`;
+        }).join(' ')} fill="none" stroke={`${color}22`} strokeWidth="0.5" />
+        {angles.map((a, i) => (
+          <line key={i} x1={cx} y1={cy} x2={gridPts[i].x} y2={gridPts[i].y}
+            stroke={`${color}33`} strokeWidth="0.5" />
+        ))}
+        <polygon points={poly} fill={`${color}25`} stroke={color} strokeWidth="1.5" />
+        {points.map((p, i) => (
+          <circle key={i} cx={p.x} cy={p.y} r="2" fill={color} />
+        ))}
+        {keys.map((k, i) => (
+          <text key={i} x={gridPts[i].x + (Math.cos(angles[i]) > 0 ? 5 : -5)}
+            y={gridPts[i].y + (Math.sin(angles[i]) > 0 ? 8 : -4)}
+            fill="#4a5a6a" fontSize="5" textAnchor="middle"
+            fontFamily="Special Elite">{k.toUpperCase()}</text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+// ─── PLASMID MODAL ────────────────────────────────────────────────────────────
+function PlasmidModal({ item, onClose }) {
+  const rarityColors = { Common: "#8a9bb0", Uncommon: "#a5d6a7", Rare: "#ce93d8", Legendary: "#ffcc02" };
+  const rColor = rarityColors[item.rarity] || "#8a9bb0";
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={{ borderColor: item.color + "60" }}>
+        <div style={{ "::before": { borderColor: item.color }, "::after": { borderColor: item.color } }} />
+        <div className="modal-accent-top" style={{ background: `linear-gradient(90deg, transparent, ${item.color}, transparent)` }} />
+        <button className="modal-close-btn" onClick={onClose}>✕</button>
+        <div className="modal-content">
+          <div className="modal-header">
+            <div className="modal-icon-large"
+              style={{ borderColor: item.color, boxShadow: `0 0 30px ${item.glow}`, "::before": { borderColor: item.color } }}>
+              <span style={{ filter: `drop-shadow(0 0 12px ${item.glow})` }}>{item.icon}</span>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div className="modal-title" style={{ color: item.color, filter: `drop-shadow(0 0 20px ${item.glow})` }}>
+                {item.name}
+              </div>
+              <div className="modal-type-row">
+                <span className="modal-badge" style={{ borderColor: item.color + "80", color: item.color }}>
+                  {item.type}
+                </span>
+                <span className="modal-badge" style={{ borderColor: rColor + "80", color: rColor }}>
+                  {item.rarity}
+                </span>
+                <span className="modal-badge" style={{ borderColor: "rgba(181,101,29,0.4)", color: "#cd853f" }}>
+                  {item.element}
+                </span>
+              </div>
+              <div style={{ fontFamily: "'Special Elite', cursive", fontSize: 13, color: "#4a5a6a", letterSpacing: 2 }}>
+                ADAM COST: <span style={{ color: "#f0c040" }}>{item.adam_cost}</span> · FOUND: {item.found_in}
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Description</div>
+            <p className="modal-desc">{item.description}</p>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Combat Statistics</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "center" }}>
+              <div className="stat-bars">
+                {Object.entries(item.stats).map(([k, v]) => (
+                  <StatBar key={k} label={k} value={v} color={item.color} />
+                ))}
+              </div>
+              <RadarChart stats={item.stats} color={item.color} />
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Active Effects</div>
+            <div className="effects-list">
+              {item.effects.map(e => <span key={e} className="effect-tag">{e}</span>)}
+            </div>
+          </div>
+
+          {item.upgrades?.length > 0 && (
+            <div className="modal-section">
+              <div className="modal-section-title">Upgrade Path</div>
+              <div className="upgrade-list">
+                {item.upgrades.map(u => <div key={u} className="upgrade-item">{u}</div>)}
+              </div>
+            </div>
+          )}
+
+          <div className="modal-section">
+            <div className="modal-section-title">Field Notes</div>
+            <div className="lore-box">{item.lore}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── LOCATION MODAL ───────────────────────────────────────────────────────────
+function LocationModal({ item, onClose }) {
+  const threatColors = { Low: "#a5d6a7", Medium: "#ffb74d", High: "#ef9a9a", Critical: "#f44336" };
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={{ borderColor: item.color + "60" }}>
+        <div className="modal-accent-top" style={{ background: `linear-gradient(90deg, transparent, ${item.color}, transparent)` }} />
+        <button className="modal-close-btn" onClick={onClose}>✕</button>
+        <div className="modal-content">
+          <div className="modal-header">
+            <div className="modal-icon-large"
+              style={{ borderColor: item.color, boxShadow: `0 0 30px ${item.glow}` }}>
+              <span style={{ filter: `drop-shadow(0 0 12px ${item.glow})` }}>{item.icon}</span>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div className="modal-title" style={{ color: item.color, filter: `drop-shadow(0 0 20px ${item.glow})` }}>
+                {item.name}
+              </div>
+              <div className="modal-type-row">
+                <span className="modal-badge" style={{ borderColor: item.color + "80", color: item.color }}>{item.district}</span>
+                <span className="modal-badge" style={{ borderColor: "rgba(139,58,58,0.6)", color: "#ef9a9a" }}>{item.status}</span>
+              </div>
+              <div style={{ fontFamily: "'Special Elite', cursive", fontSize: 13, color: "#4a5a6a", letterSpacing: 2 }}>
+                THREAT: <span style={{ color: threatColors[item.threat_level] }}>{item.threat_level}</span>
+                {" "} · COLLECTIBLES: <span style={{ color: "#f0c040" }}>{item.collectibles}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Overview</div>
+            <p className="modal-desc">{item.description}</p>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Intel</div>
+            <div className="modal-grid-2">
+              <div className="modal-field">
+                <div className="field-label">District</div>
+                <div className="field-value">{item.district}</div>
+              </div>
+              <div className="modal-field">
+                <div className="field-label">Status</div>
+                <div className="field-value" style={{ color: "#ef9a9a" }}>{item.status}</div>
+              </div>
+              <div className="modal-field">
+                <div className="field-label">Known Survivors</div>
+                <div className="field-value">{item.population}</div>
+              </div>
+              <div className="modal-field">
+                <div className="field-label">Audio Diaries</div>
+                <div className="field-value" style={{ color: "#f0c040" }}>{item.collectibles}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Notable Inhabitants</div>
+            <div className="effects-list">
+              {item.notable_npcs.map(n => <span key={n} className="effect-tag">{n}</span>)}
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Atmosphere Report</div>
+            <div className="lore-box">{item.atmosphere}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CHARACTER MODAL ──────────────────────────────────────────────────────────
+function CharacterModal({ item, onClose }) {
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={{ borderColor: item.color + "60" }}>
+        <div className="modal-accent-top" style={{ background: `linear-gradient(90deg, transparent, ${item.color}, transparent)` }} />
+        <button className="modal-close-btn" onClick={onClose}>✕</button>
+        <div className="modal-content">
+          <div className="modal-header">
+            <div className="modal-icon-large"
+              style={{ borderColor: item.color, boxShadow: `0 0 30px ${item.glow}` }}>
+              <span style={{ filter: `drop-shadow(0 0 12px ${item.glow})` }}>{item.icon}</span>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div className="modal-title" style={{ color: item.color, filter: `drop-shadow(0 0 20px ${item.glow})` }}>
+                {item.name}
+              </div>
+              <div className="modal-type-row">
+                <span className="modal-badge" style={{ borderColor: item.color + "80", color: item.color }}>{item.role}</span>
+              </div>
+              <div style={{ fontFamily: "'Special Elite', cursive", fontSize: 13, color: "#4a5a6a", letterSpacing: 2 }}>
+                FACTION: <span style={{ color: "#cd853f" }}>{item.faction}</span>
+                {" "} · STATUS: <span style={{ color: item.status === "Deceased" ? "#ef9a9a" : "#a5d6a7" }}>{item.status}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Biography</div>
+            <p className="modal-desc">{item.bio}</p>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Dossier</div>
+            <div className="modal-grid-2">
+              <div className="modal-field">
+                <div className="field-label">Faction</div>
+                <div className="field-value">{item.faction}</div>
+              </div>
+              <div className="modal-field">
+                <div className="field-label">Status</div>
+                <div className="field-value" style={{ color: item.status === "Deceased" ? "#ef9a9a" : "#a5d6a7" }}>{item.status}</div>
+              </div>
+              <div className="modal-field">
+                <div className="field-label">First Encounter</div>
+                <div className="field-value">{item.first_appearance}</div>
+              </div>
+              <div className="modal-field">
+                <div className="field-label">Voice Actor</div>
+                <div className="field-value">{item.voiced_by}</div>
+              </div>
+              <div className="modal-field" style={{ gridColumn: "1 / -1" }}>
+                <div className="field-label">Philosophy</div>
+                <div className="field-value">{item.philosophy}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-section">
+            <div className="modal-section-title">Notable Quote</div>
+            <div className="lore-box">{item.quote}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CARD COMPONENTS ──────────────────────────────────────────────────────────
+function PlasmidCard({ item, onClick, delay }) {
+  const rarityColors = { Common: "#8a9bb0", Uncommon: "#a5d6a7", Rare: "#ce93d8", Legendary: "#ffcc02" };
+  return (
+    <div className="card" style={{ animationDelay: `${delay}s` }} onClick={() => onClick(item)}>
+      <div className="card-accent-bar" style={{ background: `linear-gradient(90deg, transparent, ${item.color}, transparent)` }} />
+      <div className="card-inner">
+        <div className="card-header">
+          <div className="card-icon-wrap"
+            style={{ borderColor: item.color + "80", boxShadow: `0 0 20px ${item.glow}`,
+              "::before": { borderColor: item.color } }}>
+            <span style={{ filter: `drop-shadow(0 0 8px ${item.glow})` }}>{item.icon}</span>
+          </div>
+          <div className="card-title-group">
+            <div className="card-title" style={{ color: item.color }}>{item.name}</div>
+            <div className="card-subtitle">{item.element} · {item.type}</div>
+            <div className="card-badge"
+              style={{ borderColor: rarityColors[item.rarity] + "60", color: rarityColors[item.rarity] }}>
+              {item.rarity}
+            </div>
+          </div>
+        </div>
+        <p className="card-desc">{item.description}</p>
+        {item.stats && (
+          <div className="stat-bars" style={{ marginBottom: 16 }}>
+            {Object.entries(item.stats).slice(0, 3).map(([k, v]) => (
+              <StatBar key={k} label={k} value={v} color={item.color} />
+            ))}
+          </div>
+        )}
+        <div className="card-stats">
+          <span className="stat-chip">⚡ {item.adam_cost} ADAM</span>
+          <span className="stat-chip">📍 {item.found_in}</span>
+          <span className="stat-chip">💥 {item.damage || "Support"}</span>
+        </div>
+        <div className="card-cta">
+          <span>View Full Dossier</span>
+          <div className="cta-line" />
+          <span>→</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LocationCard({ item, onClick, delay }) {
+  const threatColors = { Low: "#a5d6a7", Medium: "#ffb74d", High: "#ef9a9a" };
+  return (
+    <div className="card" style={{ animationDelay: `${delay}s` }} onClick={() => onClick(item)}>
+      <div className="card-accent-bar" style={{ background: `linear-gradient(90deg, transparent, ${item.color}, transparent)` }} />
+      <div className="card-inner">
+        <div className="card-header">
+          <div className="card-icon-wrap" style={{ borderColor: item.color + "80", boxShadow: `0 0 20px ${item.glow}` }}>
+            <span style={{ filter: `drop-shadow(0 0 8px ${item.glow})` }}>{item.icon}</span>
+          </div>
+          <div className="card-title-group">
+            <div className="card-title" style={{ color: item.color }}>{item.name}</div>
+            <div className="card-subtitle">{item.district}</div>
+            <div className="card-badge" style={{ borderColor: item.color + "60", color: item.color }}>{item.status}</div>
+          </div>
+        </div>
+        <p className="card-desc">{item.description}</p>
+        <div className="card-stats">
+          <span className="stat-chip" style={{ color: threatColors[item.threat_level] }}>
+            ⚠ {item.threat_level} Threat
+          </span>
+          <span className="stat-chip">🎙 {item.collectibles} Diaries</span>
+          <span className="stat-chip">👥 {item.population} Survivors</span>
+        </div>
+        <div className="card-cta">
+          <span>Explore Location</span>
+          <div className="cta-line" />
+          <span>→</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CharacterCard({ item, onClick, delay }) {
+  return (
+    <div className="card" style={{ animationDelay: `${delay}s` }} onClick={() => onClick(item)}>
+      <div className="card-accent-bar" style={{ background: `linear-gradient(90deg, transparent, ${item.color}, transparent)` }} />
+      <div className="card-inner">
+        <div className="card-header">
+          <div className="card-icon-wrap" style={{ borderColor: item.color + "80", boxShadow: `0 0 20px ${item.glow}` }}>
+            <span style={{ filter: `drop-shadow(0 0 8px ${item.glow})` }}>{item.icon}</span>
+          </div>
+          <div className="card-title-group">
+            <div className="card-title" style={{ color: item.color }}>{item.name}</div>
+            <div className="card-subtitle">{item.faction}</div>
+            <div className="card-badge" style={{
+              borderColor: item.status === "Deceased" ? "rgba(239,154,154,0.5)" : "rgba(165,214,167,0.5)",
+              color: item.status === "Deceased" ? "#ef9a9a" : "#a5d6a7"
+            }}>{item.status}</div>
+          </div>
+        </div>
+        <p className="card-desc" style={{ fontStyle: "italic" }}>"{item.quote}"</p>
+        <div className="card-stats">
+          <span className="stat-chip">🎭 {item.role.split(' / ')[0]}</span>
+          <span className="stat-chip">📖 {item.first_appearance}</span>
+        </div>
+        <div className="card-cta">
+          <span>Access Dossier</span>
+          <div className="cta-line" />
+          <span>→</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [activeTab, setActiveTab] = useState("plasmids");
+  const [selected, setSelected] = useState(null);
+  const [modalType, setModalType] = useState(null);
+  const [adam, setAdam] = useState(1250);
+  const [loading, setLoading] = useState(true);
+
+  // Simulate MongoDB fetch
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 900);
+    return () => clearTimeout(t);
+  }, [activeTab]);
+
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), 600);
+    return () => clearTimeout(t);
+  }, [activeTab]);
+
+  // Simulate ADAM fluctuation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAdam(a => a + Math.floor(Math.random() * 10 - 3));
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const openModal = (item, type) => {
+    setSelected(item);
+    setModalType(type);
+    document.body.style.overflow = "hidden";
+  };
+
+  const closeModal = () => {
+    setSelected(null);
+    setModalType(null);
+    document.body.style.overflow = "";
+  };
+
+  const tabs = [
+    { id: "plasmids", label: "Plasmids", count: MONGO_DB.plasmids.length },
+    { id: "locations", label: "Locations", count: MONGO_DB.locations.length },
+    { id: "characters", label: "Characters", count: MONGO_DB.characters.length },
+  ];
+
+  const sectionMeta = {
+    plasmids:   { title: "Plasmid Arsenal", desc: "ADAM-derived genetic modifications. Handle with extreme caution." },
+    locations:  { title: "Rapture Districts", desc: "What remains of the Objectivist dream. Explore at your own risk." },
+    characters: { title: "Known Persons of Interest", desc: "Allies, enemies, and those who blur the line." },
+  };
+
+  return (
+    <>
+      <style>{styles}</style>
+
+      {/* ADAM counter */}
+      <div className="adam-counter">
+        <span className="adam-icon">🧬</span>
+        <div className="adam-info">
+          <span className="adam-label">ADAM Reserve</span>
+          <span className="adam-val">{adam.toLocaleString()}</span>
+        </div>
+      </div>
+
+      <div className="app">
+        {/* HEADER */}
+        <header className="header">
+          <div className="header-eyebrow">Rapture Intelligence Database · Est. 1946</div>
+          <div className="header-logo">BIOSHOCK</div>
+          <div className="header-divider">
+            <div className="divider-line" />
+            <div className="divider-diamond" />
+            <div className="divider-line" />
+          </div>
+          <div className="header-sub">No Gods or Kings. Only Man.</div>
+          <div className="header-date">CLASSIFIED · RYAN INDUSTRIES · EYES ONLY</div>
+        </header>
+
+        {/* TABS */}
+        <nav className="nav-tabs">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              className={`nav-tab ${activeTab === tab.id ? "active" : ""}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label} ({tab.count})
+            </button>
+          ))}
+        </nav>
+
+        {/* CONTENT */}
+        <main className="content">
+          <div className="section-header">
+            <h2 className="section-title">{sectionMeta[activeTab].title}</h2>
+            <p className="section-desc">{sectionMeta[activeTab].desc}</p>
+          </div>
+
+          {loading ? (
+            <div className="card-grid">
+              {[1,2,3].map(i => <div key={i} className="shimmer" style={{ animationDelay: `${i * 0.15}s` }} />)}
+            </div>
+          ) : (
+            <div className="card-grid">
+              {activeTab === "plasmids" && MONGO_DB.plasmids.map((item, i) => (
+                <PlasmidCard key={item._id} item={item} delay={i * 0.08}
+                  onClick={item => openModal(item, "plasmid")} />
+              ))}
+              {activeTab === "locations" && MONGO_DB.locations.map((item, i) => (
+                <LocationCard key={item._id} item={item} delay={i * 0.08}
+                  onClick={item => openModal(item, "location")} />
+              ))}
+              {activeTab === "characters" && MONGO_DB.characters.map((item, i) => (
+                <CharacterCard key={item._id} item={item} delay={i * 0.08}
+                  onClick={item => openModal(item, "character")} />
+              ))}
+            </div>
+          )}
+        </main>
+
+        {/* FOOTER */}
+        <footer className="footer">
+          <div className="footer-text">
+            Rapture · 1960 · Latitude 63°2′N Longitude 29°55′W · MongoDB Atlas · Mongoose ORM
+          </div>
+        </footer>
+      </div>
+
+      {/* MODALS */}
+      {selected && modalType === "plasmid"    && <PlasmidModal item={selected} onClose={closeModal} />}
+      {selected && modalType === "location"   && <LocationModal item={selected} onClose={closeModal} />}
+      {selected && modalType === "character"  && <CharacterModal item={selected} onClose={closeModal} />}
+    </>
+  );
+}
